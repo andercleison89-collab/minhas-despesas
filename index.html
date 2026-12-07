@@ -1,0 +1,747 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Minhas Despesas</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+    <style>
+      :root {
+        --bg: #f3f3ec;
+        --surface: #ffffff;
+        --surface-2: #eceee4;
+        --ink: #182118;
+        --muted: #5d6c60;
+        --line: #dde1d2;
+        --accent: #166b41;
+        --accent-strong: #0e5230;
+        --accent-soft: #e2f0e6;
+        --amber-bg: #fdf1d7;
+        --amber-ink: #8a5c05;
+        --paid-bg: #dff0e3;
+        --paid-ink: #14663c;
+        --ver-bg: #e4ebf6;
+        --ver-ink: #2f4d78;
+        --danger: #b3372c;
+        --danger-bg: #fbe9e6;
+        --shadow: 0 1px 2px rgba(24, 33, 24, .06), 0 8px 24px rgba(24, 33, 24, .06);
+        color-scheme: light;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0f130f;
+          --surface: #1a201a;
+          --surface-2: #232a23;
+          --ink: #e9eee7;
+          --muted: #9cae9f;
+          --line: #2e382e;
+          --accent: #3fae72;
+          --accent-strong: #57c488;
+          --accent-soft: #1d2f24;
+          --amber-bg: #3a2f14;
+          --amber-ink: #eec26a;
+          --paid-bg: #1d3325;
+          --paid-ink: #6fd598;
+          --ver-bg: #22304a;
+          --ver-ink: #a9c4ee;
+          --danger: #e0786c;
+          --danger-bg: #3a201c;
+          --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+          color-scheme: dark;
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+        font-size: 16px;
+        line-height: 1.45;
+      }
+      button, input, select, textarea { font: inherit; color: inherit; }
+      button, [role="button"], select, summary,
+      input:not([type="checkbox"], [type="radio"]) { min-height: 2.75rem; }
+      .wrap { max-width: 600px; margin: 0 auto; padding: 20px 16px 64px; }
+      h1 { font-size: 1.65rem; font-weight: 800; letter-spacing: -.02em; margin: 0 0 4px; }
+      h2 { font-size: 1.05rem; font-weight: 700; margin: 0; }
+      .sub { color: var(--muted); margin: 0 0 20px; }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        box-shadow: var(--shadow);
+        padding: 18px;
+        margin-bottom: 16px;
+      }
+      label { display: block; font-weight: 600; font-size: .9rem; margin: 14px 0 6px; }
+      label:first-child { margin-top: 0; }
+      input[type="text"], input[type="email"], input[type="password"],
+      input[type="month"], input[inputmode], select, textarea {
+        width: 100%;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 10px 12px;
+      }
+      input:focus, select:focus, textarea:focus, button:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+      .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        border: 0; border-radius: 10px; padding: 10px 18px;
+        font-weight: 700; cursor: pointer; text-decoration: none;
+        background: var(--surface-2); color: var(--ink);
+      }
+      .btn.primary { background: var(--accent); color: #fff; }
+      @media (prefers-color-scheme: dark) { .btn.primary { color: #0c140d; } }
+      .btn.primary:active { background: var(--accent-strong); }
+      .btn.block { width: 100%; }
+      .btn.small { min-height: 2.25rem; padding: 6px 12px; font-size: .88rem; border-radius: 8px; }
+      .btn.danger { background: var(--danger-bg); color: var(--danger); }
+      .btn.ghost { background: transparent; }
+      .btn[disabled] { opacity: .55; cursor: wait; }
+      .hint { font-size: .86rem; color: var(--muted); margin-top: 8px; }
+      .err {
+        display: none; background: var(--danger-bg); color: var(--danger);
+        border-radius: 10px; padding: 10px 12px; font-size: .92rem; margin-top: 14px;
+      }
+      .ok {
+        display: none; background: var(--paid-bg); color: var(--paid-ink);
+        border-radius: 10px; padding: 10px 12px; font-size: .92rem; margin-top: 14px;
+      }
+      .row-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      .topbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+      .topbar .who { font-size: .85rem; color: var(--muted); word-break: break-all; }
+      .top-actions { display: flex; gap: 8px; flex-shrink: 0; }
+      .tabs { display: flex; gap: 6px; background: var(--surface-2); border-radius: 12px; padding: 4px; margin-bottom: 16px; }
+      .tabs button {
+        flex: 1; border: 0; background: transparent; border-radius: 9px;
+        font-weight: 700; cursor: pointer; min-height: 2.5rem; color: var(--muted);
+      }
+      .tabs button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+      .monthnav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
+      .monthnav .mname { font-size: 1.2rem; font-weight: 800; letter-spacing: -.01em; text-transform: capitalize; text-align: center; }
+      .monthnav button {
+        width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line);
+        background: var(--surface); font-size: 1.25rem; cursor: pointer; line-height: 1; flex-shrink: 0;
+      }
+      .totals { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+      .totals .t { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; box-shadow: var(--shadow); }
+      .totals .t .k { font-size: .74rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+      .totals .t .v { font-size: 1.06rem; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .totals .t.main { background: var(--accent); border-color: var(--accent); }
+      .totals .t.main .k { color: rgba(255,255,255,.75); }
+      .totals .t.main .v { color: #fff; }
+      @media (prefers-color-scheme: dark) {
+        .totals .t.main .k { color: rgba(10,20,12,.65); }
+        .totals .t.main .v { color: #0c140d; }
+      }
+      .filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+      .filters button {
+        border: 1px solid var(--line); background: var(--surface); border-radius: 999px;
+        padding: 6px 14px; min-height: 2.25rem; font-weight: 600; font-size: .88rem; cursor: pointer;
+      }
+      .filters button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+      .group-title { display: flex; justify-content: space-between; align-items: baseline; margin: 20px 2px 8px; }
+      .group-title:first-child { margin-top: 4px; }
+      .group-title .gt { font-weight: 800; font-size: .95rem; letter-spacing: .02em; text-transform: uppercase; }
+      .group-title .gv { font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+      .item {
+        display: flex; align-items: center; gap: 10px;
+        background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+        padding: 10px 12px; margin-bottom: 8px; box-shadow: var(--shadow);
+      }
+      .item .info { flex: 1; min-width: 0; }
+      .item .name { font-weight: 600; overflow-wrap: anywhere; }
+      .item .amt { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .chip {
+        border: 0; border-radius: 999px; padding: 6px 12px; min-height: 2.25rem;
+        font-size: .8rem; font-weight: 700; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+      }
+      .chip.pago { background: var(--paid-bg); color: var(--paid-ink); }
+      .chip.verificado { background: var(--ver-bg); color: var(--ver-ink); }
+      .chip.a_pagar { background: var(--amber-bg); color: var(--amber-ink); }
+      .iconbtn {
+        width: 40px; height: 40px; min-height: 40px; border-radius: 9px; border: 0;
+        background: transparent; cursor: pointer; font-size: 1rem; flex-shrink: 0; color: var(--muted);
+      }
+      .iconbtn:active { background: var(--surface-2); }
+      .empty { text-align: center; color: var(--muted); padding: 28px 12px; }
+      .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+      .form-grid .full { grid-column: 1 / -1; }
+      table.resumo { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+      table.resumo th, table.resumo td { padding: 10px 6px; text-align: right; border-bottom: 1px solid var(--line); }
+      table.resumo th:first-child, table.resumo td:first-child { text-align: left; }
+      table.resumo th { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+      table.resumo tr.tot td { font-weight: 800; border-bottom: 0; }
+      .stack > * + * { margin-top: 10px; }
+      #toast {
+        position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(20px);
+        background: var(--ink); color: var(--bg); padding: 12px 18px; border-radius: 12px;
+        font-weight: 600; font-size: .92rem; opacity: 0; pointer-events: none;
+        transition: opacity .2s ease, transform .2s ease; max-width: calc(100vw - 32px); text-align: center; z-index: 50;
+      }
+      #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+      dialog {
+        border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink);
+        padding: 20px; max-width: min(420px, calc(100vw - 32px)); box-shadow: var(--shadow);
+      }
+      dialog::backdrop { background: rgba(10, 14, 10, .45); }
+      .hidden { display: none !important; }
+      .loading { text-align: center; color: var(--muted); padding: 40px 0; }
+      @media (prefers-reduced-motion: reduce) {
+        #toast { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+
+      <!-- ======= LOGIN ======= -->
+      <section id="view-auth" class="hidden">
+        <h1>Minhas Despesas</h1>
+        <p class="sub">Entre com seu e-mail e senha pra ver suas despesas de qualquer aparelho.</p>
+        <form class="card" id="form-auth">
+          <label for="auth-email">E-mail</label>
+          <input type="email" id="auth-email" autocomplete="email" required />
+          <label for="auth-pass">Senha</label>
+          <input type="password" id="auth-pass" autocomplete="current-password" required />
+          <div class="stack" style="margin-top:18px">
+            <button class="btn primary block" id="btn-login" type="submit">Entrar</button>
+            <button class="btn block" id="btn-signup" type="button">Criar conta</button>
+          </div>
+          <div class="err" id="auth-err"></div>
+          <div class="ok" id="auth-ok"></div>
+        </form>
+      </section>
+
+      <!-- ======= APP ======= -->
+      <section id="view-app" class="hidden">
+        <div class="topbar">
+          <div>
+            <h1>Minhas Despesas</h1>
+            <div class="who" id="who"></div>
+          </div>
+          <div class="top-actions">
+            <button class="btn small" id="btn-logout" type="button">Sair</button>
+          </div>
+        </div>
+
+        <div class="tabs" role="tablist">
+          <button role="tab" id="tab-despesas" aria-selected="true" type="button">Despesas</button>
+          <button role="tab" id="tab-resumo" aria-selected="false" type="button">Resumo</button>
+          <button role="tab" id="tab-praia" aria-selected="false" type="button">Praia</button>
+        </div>
+
+        <div id="pane-despesas">
+          <div class="monthnav">
+            <button id="month-prev" type="button" aria-label="Mês anterior">‹</button>
+            <div class="mname" id="month-name"></div>
+            <button id="month-next" type="button" aria-label="Próximo mês">›</button>
+          </div>
+          <div class="totals">
+            <div class="t main"><div class="k">Total</div><div class="v" id="tot-total">R$ 0,00</div></div>
+            <div class="t"><div class="k">Pago</div><div class="v" id="tot-pago">R$ 0,00</div></div>
+            <div class="t"><div class="k">A pagar</div><div class="v" id="tot-apagar">R$ 0,00</div></div>
+          </div>
+          <div class="filters" id="status-filters">
+            <button type="button" data-f="todos" aria-pressed="true">Todas</button>
+            <button type="button" data-f="a_pagar" aria-pressed="false">A pagar</button>
+            <button type="button" data-f="pago" aria-pressed="false">Pagas</button>
+            <button type="button" data-f="verificado" aria-pressed="false">Verificadas</button>
+          </div>
+          <div id="list"></div>
+          <div id="copy-month-row" style="margin-top:14px">
+            <button class="btn block" id="btn-copy-month" type="button">Copiar as despesas do mês anterior pra este mês</button>
+          </div>
+        </div>
+
+        <div id="pane-resumo" class="hidden">
+          <div class="card" style="padding:8px 14px">
+            <table class="resumo">
+              <thead>
+                <tr><th>Mês</th><th>Total</th><th>Pago</th><th>A pagar</th></tr>
+              </thead>
+              <tbody id="resumo-body"></tbody>
+            </table>
+          </div>
+          <p class="hint">“Pago” soma o que está marcado como Pago ou Verificado. A aba Praia fica separada, fora do resumo dos meses.</p>
+        </div>
+
+        <div id="pane-praia" class="hidden">
+          <div class="totals" style="grid-template-columns:1fr 1fr">
+            <div class="t main"><div class="k">Total planejado</div><div class="v" id="praia-total">R$ 0,00</div></div>
+            <div class="t"><div class="k">Reservado</div><div class="v" id="praia-pago">R$ 0,00</div></div>
+          </div>
+          <div id="praia-list"></div>
+        </div>
+
+        <form class="card" id="form-add" style="margin-top:20px">
+          <h2 id="form-title">Nova despesa</h2>
+          <div class="form-grid">
+            <div class="full">
+              <label for="f-name">Nome</label>
+              <input type="text" id="f-name" placeholder="Ex.: Luz casa" required />
+            </div>
+            <div>
+              <label for="f-amount">Valor (R$)</label>
+              <input type="text" id="f-amount" inputmode="decimal" placeholder="0,00" required />
+            </div>
+            <div>
+              <label for="f-status">Status</label>
+              <select id="f-status">
+                <option value="a_pagar">A pagar</option>
+                <option value="pago">Pago</option>
+                <option value="verificado">Verificado</option>
+              </select>
+            </div>
+            <div id="f-group-wrap">
+              <label for="f-group">Grupo</label>
+              <select id="f-group">
+                <option value="Casa">Casa</option>
+                <option value="Empresa">Empresa</option>
+              </select>
+            </div>
+            <div id="f-month-wrap">
+              <label for="f-month">Mês</label>
+              <input type="month" id="f-month" />
+            </div>
+          </div>
+          <div class="stack" style="margin-top:16px">
+            <button class="btn primary block" id="btn-save" type="submit">Adicionar</button>
+            <button class="btn block hidden" id="btn-cancel-edit" type="button">Cancelar edição</button>
+          </div>
+          <div class="err" id="form-err"></div>
+        </form>
+      </section>
+
+      <div id="loading" class="loading">Carregando…</div>
+    </main>
+
+    <dialog id="dlg">
+      <p id="dlg-text" style="margin:0 0 16px; font-weight:600"></p>
+      <div class="row-between">
+        <button class="btn" id="dlg-cancel" type="button">Cancelar</button>
+        <button class="btn danger" id="dlg-ok" type="button">Confirmar</button>
+      </div>
+    </dialog>
+
+    <div id="toast" role="status"></div>
+
+    <script>
+      "use strict";
+      /* Projeto Supabase "minhas-despesas" — conexão fixa, sem tela de configuração.
+         Tabela: expenses (id, user_id, month, group_name, description, amount, status, created_at) */
+      var SUPABASE_URL = "https://vhggajxhowxnakoclxyg.supabase.co";
+      var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZoZ2dhanhob3d4bmFrb2NseHlnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2MDkyNzgsImV4cCI6MjExMjE4NTI3OH0.dzcJBXnsifOtJXnq9MqLfrkeCaOste3zrLGUi-81Vy4";
+
+      var sb = null;
+      var session = null;
+      var rows = [];
+      var ui = { tab: "despesas", month: null, filter: "todos", editingId: null };
+      var dlgResolve = null;
+
+      var MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+      var STATUS_LABEL = { pago: "Pago", verificado: "Verificado", a_pagar: "A pagar" };
+      var STATUS_NEXT = { a_pagar: "pago", pago: "verificado", verificado: "a_pagar" };
+
+      function $(id) { return document.getElementById(id); }
+      function esc(s) {
+        return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+      }
+      function fmt(cents) {
+        return (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      }
+      function monthKeyOf(d) {
+        return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+      }
+      function monthLabel(key) {
+        if (key === "praia") return "Praia";
+        var p = String(key || "").split("-");
+        if (p.length < 2) return String(key || "");
+        return MESES[parseInt(p[1], 10) - 1] + " de " + p[0];
+      }
+      function shiftMonth(key, delta) {
+        var p = key.split("-");
+        var d = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1 + delta, 1);
+        return monthKeyOf(d);
+      }
+      function toast(msg) {
+        var t = $("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        clearTimeout(toast._h);
+        toast._h = setTimeout(function () { t.classList.remove("show"); }, 2600);
+      }
+      function showErr(id, msg) {
+        var el = $(id);
+        if (!el) return;
+        if (!msg) { el.style.display = "none"; el.textContent = ""; return; }
+        el.textContent = msg;
+        el.style.display = "block";
+      }
+      function confirmDlg(text, okLabel) {
+        $("dlg-text").textContent = text;
+        $("dlg-ok").textContent = okLabel || "Confirmar";
+        $("dlg").showModal();
+        return new Promise(function (res) { dlgResolve = res; });
+      }
+      $("dlg-ok").addEventListener("click", function () { $("dlg").close(); if (dlgResolve) dlgResolve(true); });
+      $("dlg-cancel").addEventListener("click", function () { $("dlg").close(); if (dlgResolve) dlgResolve(false); });
+
+      function show(view) {
+        ["view-auth", "view-app"].forEach(function (v) {
+          $(v).classList.toggle("hidden", v !== view);
+        });
+        $("loading").classList.add("hidden");
+      }
+
+      function friendlyErr(err) {
+        var m = (err && err.message) ? err.message : String(err || "Erro desconhecido");
+        if (/Invalid login credentials/i.test(m)) return "E-mail ou senha incorretos.";
+        if (/User already registered/i.test(m)) return "Esse e-mail já tem conta. Toque em Entrar.";
+        if (/Password should be at least/i.test(m)) return "A senha precisa de pelo menos 6 caracteres.";
+        if (/Email not confirmed/i.test(m)) return "Confirme seu e-mail antes de entrar (veja a caixa de entrada).";
+        if (/expenses/.test(m) && /(does not exist|not find|schema cache)/i.test(m))
+          return "A tabela de despesas ainda não foi encontrada no Supabase. Tente de novo em instantes.";
+        if (/Failed to fetch|NetworkError/i.test(m)) return "Sem conexão com o Supabase. Confira sua internet.";
+        return m;
+      }
+
+      /* Mapeia linha do banco (expenses) pro modelo interno da tela */
+      function fromDb(r) {
+        var amt = r.amount == null ? 0 : parseFloat(r.amount);
+        if (isNaN(amt)) amt = 0;
+        return {
+          id: r.id,
+          user_id: r.user_id,
+          month_key: r.month,
+          grupo: r.group_name || "Casa",
+          nome: r.description || "",
+          valor_centavos: Math.round(amt * 100),
+          status: r.status || "a_pagar",
+          created_at: r.created_at
+        };
+      }
+      function toDb(internal) {
+        return {
+          user_id: session && session.user ? session.user.id : null,
+          month: internal.month_key,
+          group_name: internal.grupo,
+          description: internal.nome,
+          amount: (internal.valor_centavos || 0) / 100,
+          status: internal.status
+        };
+      }
+
+      function goAuth() { show("view-auth"); }
+      function goApp() {
+        $("who").textContent = session && session.user ? session.user.email : "";
+        show("view-app");
+        loadRows();
+      }
+
+      function loadRows() {
+        $("loading").classList.remove("hidden");
+        sb.from("expenses").select("*").order("month", { ascending: true }).order("created_at", { ascending: true })
+          .then(function (res) {
+            $("loading").classList.add("hidden");
+            if (res.error) { toast(friendlyErr(res.error)); rows = []; }
+            else rows = (res.data || []).map(fromDb);
+            if (!ui.month) ui.month = monthKeyOf(new Date());
+            renderAll();
+          });
+      }
+      function monthRows(key) { return rows.filter(function (r) { return r.month_key === key; }); }
+      function sumWhere(list, fn) {
+        return list.reduce(function (acc, r) { return fn(r) ? acc + (r.valor_centavos || 0) : acc; }, 0);
+      }
+      function isPaid(r) { return r.status === "pago" || r.status === "verificado"; }
+
+      function renderAll() { renderMonth(); renderResumo(); renderPraia(); renderFormMode(); }
+
+      function setTab(tab) {
+        ui.tab = tab;
+        ["despesas", "resumo", "praia"].forEach(function (t) {
+          $("tab-" + t).setAttribute("aria-selected", t === tab ? "true" : "false");
+          $("pane-" + t).classList.toggle("hidden", t !== tab);
+        });
+        renderFormMode();
+      }
+
+      function renderMonth() {
+        $("month-name").textContent = monthLabel(ui.month);
+        var list = monthRows(ui.month);
+        var total = sumWhere(list, function () { return true; });
+        var pago = sumWhere(list, isPaid);
+        $("tot-total").textContent = fmt(total);
+        $("tot-pago").textContent = fmt(pago);
+        $("tot-apagar").textContent = fmt(total - pago);
+
+        var prev = monthRows(shiftMonth(ui.month, -1));
+        $("copy-month-row").style.display = (prev.length && !list.length) ? "" : "none";
+
+        var filtered = ui.filter === "todos" ? list : list.filter(function (r) { return r.status === ui.filter; });
+        var groups = ["Casa", "Empresa"];
+        var html = "";
+        groups.forEach(function (g) {
+          var gl = filtered.filter(function (r) { return r.grupo === g; });
+          if (!gl.length) return;
+          var gtotal = sumWhere(list.filter(function (r) { return r.grupo === g; }), function () { return true; });
+          html += '<div class="group-title"><span class="gt">' + esc(g) + '</span><span class="gv">' + fmt(gtotal) + "</span></div>";
+          html += gl.map(itemHtml).join("");
+        });
+        if (!filtered.length) {
+          html = '<div class="empty">' + (list.length
+            ? "Nenhuma despesa com esse status neste mês."
+            : "Nenhuma despesa neste mês ainda.<br>Adicione a primeira no formulário abaixo.") + "</div>";
+        }
+        $("list").innerHTML = html;
+      }
+
+      function itemHtml(r) {
+        return '<div class="item">' +
+          '<div class="info"><div class="name">' + esc(r.nome) + '</div></div>' +
+          '<span class="amt">' + fmt(r.valor_centavos) + "</span>" +
+          '<button type="button" class="chip ' + esc(r.status) + '" data-act="status" data-id="' + r.id + '" title="Toque pra mudar o status">' + esc(STATUS_LABEL[r.status] || r.status) + "</button>" +
+          '<button type="button" class="iconbtn" data-act="edit" data-id="' + r.id + '" aria-label="Editar ' + esc(r.nome) + '">✎</button>' +
+          '<button type="button" class="iconbtn" data-act="del" data-id="' + r.id + '" aria-label="Excluir ' + esc(r.nome) + '">🗑</button>' +
+          "</div>";
+      }
+
+      function renderResumo() {
+        var keys = [];
+        rows.forEach(function (r) { if (r.month_key !== "praia" && keys.indexOf(r.month_key) < 0) keys.push(r.month_key); });
+        keys.sort();
+        var gt = 0, gp = 0;
+        var html = keys.map(function (k) {
+          var list = monthRows(k);
+          var t = sumWhere(list, function () { return true; });
+          var p = sumWhere(list, isPaid);
+          gt += t; gp += p;
+          return "<tr><td>" + esc(monthLabel(k)) + "</td><td>" + fmt(t) + "</td><td>" + fmt(p) + "</td><td>" + fmt(t - p) + "</td></tr>";
+        }).join("");
+        if (!keys.length) html = '<tr><td colspan="4" style="text-align:center;color:var(--muted)">Nenhum mês com despesas ainda.</td></tr>';
+        else html += '<tr class="tot"><td>Total</td><td>' + fmt(gt) + "</td><td>" + fmt(gp) + "</td><td>" + fmt(gt - gp) + "</td></tr>";
+        $("resumo-body").innerHTML = html;
+      }
+
+      function renderPraia() {
+        var list = monthRows("praia");
+        $("praia-total").textContent = fmt(sumWhere(list, function () { return true; }));
+        $("praia-pago").textContent = fmt(sumWhere(list, isPaid));
+        $("praia-list").innerHTML = list.length
+          ? list.map(itemHtml).join("")
+          : '<div class="empty">Nenhum gasto da praia lançado ainda.<br>Adicione pelo formulário abaixo, com esta aba aberta.</div>';
+      }
+
+      function renderFormMode() {
+        var praia = ui.tab === "praia";
+        $("f-group-wrap").style.display = praia ? "none" : "";
+        $("f-month-wrap").style.display = praia ? "none" : "";
+        if (!praia && !$("f-month").value) $("f-month").value = ui.month;
+        if (ui.editingId == null) {
+          $("form-title").textContent = praia ? "Novo gasto da praia" : "Nova despesa";
+          $("btn-save").textContent = "Adicionar";
+          $("btn-cancel-edit").classList.add("hidden");
+        }
+      }
+
+      function findRow(id) { return rows.find(function (r) { return String(r.id) === String(id); }); }
+
+      function onItemClick(e) {
+        var btn = e.target.closest("[data-act]");
+        if (!btn) return;
+        var row = findRow(btn.getAttribute("data-id"));
+        if (!row) return;
+        var act = btn.getAttribute("data-act");
+        if (act === "status") {
+          var next = STATUS_NEXT[row.status] || "a_pagar";
+          sb.from("expenses").update({ status: next }).eq("id", row.id).then(function (res) {
+            if (res.error) { toast(friendlyErr(res.error)); return; }
+            row.status = next;
+            renderAll();
+            toast(row.nome + ": " + STATUS_LABEL[next]);
+          });
+        } else if (act === "edit") {
+          ui.editingId = row.id;
+          if (row.month_key === "praia") setTab("praia"); else { setTab("despesas"); ui.month = row.month_key; }
+          $("f-name").value = row.nome;
+          $("f-amount").value = (row.valor_centavos / 100).toFixed(2).replace(".", ",");
+          $("f-status").value = row.status;
+          $("f-group").value = row.grupo === "Empresa" ? "Empresa" : "Casa";
+          if (row.month_key !== "praia") $("f-month").value = row.month_key;
+          $("form-title").textContent = "Editar despesa";
+          $("btn-save").textContent = "Salvar";
+          $("btn-cancel-edit").classList.remove("hidden");
+          renderMonth(); renderPraia();
+          $("form-add").scrollIntoView({ behavior: "smooth", block: "start" });
+          $("f-name").focus();
+        } else if (act === "del") {
+          confirmDlg("Excluir “" + row.nome + "” (" + fmt(row.valor_centavos) + ")?", "Excluir").then(function (ok) {
+            if (!ok) return;
+            sb.from("expenses").delete().eq("id", row.id).then(function (res) {
+              if (res.error) { toast(friendlyErr(res.error)); return; }
+              rows = rows.filter(function (r) { return String(r.id) !== String(row.id); });
+              if (String(ui.editingId) === String(row.id)) cancelEdit();
+              renderAll();
+              toast("Despesa excluída.");
+            });
+          });
+        }
+      }
+      $("list").addEventListener("click", onItemClick);
+      $("praia-list").addEventListener("click", onItemClick);
+
+      function cancelEdit() {
+        ui.editingId = null;
+        $("form-add").reset();
+        $("f-month").value = ui.month;
+        renderFormMode();
+      }
+      $("btn-cancel-edit").addEventListener("click", cancelEdit);
+
+      function parseAmount(txt) {
+        var v = String(txt || "").replace(/[^\d.,]/g, "");
+        if (v.indexOf(",") >= 0) v = v.replace(/\./g, "").replace(",", ".");
+        var n = parseFloat(v);
+        return isNaN(n) ? null : Math.round(n * 100);
+      }
+
+      $("form-add").addEventListener("submit", function (e) {
+        e.preventDefault();
+        showErr("form-err", "");
+        var nome = $("f-name").value.trim();
+        var cents = parseAmount($("f-amount").value);
+        if (!nome) { showErr("form-err", "Escreva o nome da despesa."); return; }
+        if (cents == null) { showErr("form-err", "Valor inválido. Use algo como 154,90."); return; }
+        var editingRow = ui.editingId != null ? findRow(ui.editingId) : null;
+        var praia = editingRow ? editingRow.month_key === "praia" : ui.tab === "praia";
+        var internal = {
+          nome: nome,
+          valor_centavos: cents,
+          status: $("f-status").value,
+          grupo: praia ? "Praia" : $("f-group").value,
+          month_key: praia ? "praia" : ($("f-month").value || ui.month)
+        };
+        var payload = toDb(internal);
+        var btn = $("btn-save");
+        btn.disabled = true;
+        var done = function () { btn.disabled = false; };
+        if (ui.editingId != null) {
+          var id = ui.editingId;
+          sb.from("expenses").update(payload).eq("id", id).then(function (res) {
+            done();
+            if (res.error) { showErr("form-err", friendlyErr(res.error)); return; }
+            var row = findRow(id);
+            if (row) { row.nome = internal.nome; row.valor_centavos = internal.valor_centavos; row.status = internal.status; row.grupo = internal.grupo; row.month_key = internal.month_key; }
+            if (payload.month !== "praia") ui.month = payload.month;
+            cancelEdit();
+            renderAll();
+            toast("Despesa salva.");
+          });
+        } else {
+          sb.from("expenses").insert(payload).select().single().then(function (res) {
+            done();
+            if (res.error) { showErr("form-err", friendlyErr(res.error)); return; }
+            rows.push(fromDb(res.data));
+            if (payload.month !== "praia") ui.month = payload.month;
+            $("form-add").reset();
+            $("f-month").value = ui.month;
+            renderAll();
+            toast("Despesa adicionada.");
+          });
+        }
+      });
+
+      $("tab-despesas").addEventListener("click", function () { setTab("despesas"); });
+      $("tab-resumo").addEventListener("click", function () { setTab("resumo"); });
+      $("tab-praia").addEventListener("click", function () { setTab("praia"); });
+      $("month-prev").addEventListener("click", function () { ui.month = shiftMonth(ui.month, -1); $("f-month").value = ui.month; renderMonth(); });
+      $("month-next").addEventListener("click", function () { ui.month = shiftMonth(ui.month, 1); $("f-month").value = ui.month; renderMonth(); });
+      $("status-filters").addEventListener("click", function (e) {
+        var b = e.target.closest("[data-f]");
+        if (!b) return;
+        ui.filter = b.getAttribute("data-f");
+        Array.prototype.forEach.call($("status-filters").children, function (c) {
+          c.setAttribute("aria-pressed", c === b ? "true" : "false");
+        });
+        renderMonth();
+      });
+      $("btn-copy-month").addEventListener("click", function () {
+        var prevKey = shiftMonth(ui.month, -1);
+        var prev = monthRows(prevKey);
+        if (!prev.length) return;
+        confirmDlg("Copiar as " + prev.length + " despesas de " + monthLabel(prevKey) + " pra " + monthLabel(ui.month) + ", todas como “A pagar”?", "Copiar").then(function (ok) {
+          if (!ok) return;
+          var payload = prev.map(function (r) {
+            return toDb({ month_key: ui.month, grupo: r.grupo, nome: r.nome, valor_centavos: r.valor_centavos, status: "a_pagar" });
+          });
+          sb.from("expenses").insert(payload).select().then(function (res) {
+            if (res.error) { toast(friendlyErr(res.error)); return; }
+            rows = rows.concat((res.data || []).map(fromDb));
+            renderAll();
+            toast("Mês copiado.");
+          });
+        });
+      });
+
+      $("form-auth").addEventListener("submit", function (e) {
+        e.preventDefault();
+        showErr("auth-err", ""); showErr("auth-ok", "");
+        var email = $("auth-email").value.trim();
+        var pass = $("auth-pass").value;
+        var btn = $("btn-login");
+        btn.disabled = true;
+        sb.auth.signInWithPassword({ email: email, password: pass }).then(function (res) {
+          btn.disabled = false;
+          if (res.error) { showErr("auth-err", friendlyErr(res.error)); return; }
+          session = res.data.session;
+          goApp();
+        });
+      });
+      $("btn-signup").addEventListener("click", function () {
+        showErr("auth-err", ""); showErr("auth-ok", "");
+        var email = $("auth-email").value.trim();
+        var pass = $("auth-pass").value;
+        if (!email || !pass) { showErr("auth-err", "Preencha e-mail e senha pra criar a conta."); return; }
+        var btn = $("btn-signup");
+        btn.disabled = true;
+        sb.auth.signUp({ email: email, password: pass }).then(function (res) {
+          btn.disabled = false;
+          if (res.error) { showErr("auth-err", friendlyErr(res.error)); return; }
+          if (res.data.session) { session = res.data.session; goApp(); return; }
+          var ok = $("auth-ok");
+          ok.textContent = "Conta criada! Se o Supabase pedir confirmação, abra seu e-mail e confirme; depois toque em Entrar.";
+          ok.style.display = "block";
+        });
+      });
+      $("btn-logout").addEventListener("click", function () {
+        sb.auth.signOut().then(function () { session = null; rows = []; goAuth(); });
+      });
+
+      /* ---------- início: abre direto no login ---------- */
+      ui.month = monthKeyOf(new Date());
+      if (window.supabase && window.supabase.createClient) {
+        sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        sb.auth.getSession().then(function (res) {
+          session = res.data ? res.data.session : null;
+          if (session) goApp(); else goAuth();
+        }).catch(function () { goAuth(); });
+        sb.auth.onAuthStateChange(function (_evt, s) { session = s; });
+      } else {
+        $("loading").textContent = "Não consegui carregar a conexão. Confira sua internet e recarregue a página.";
+      }
+    </script>
+  </body>
+</html>
